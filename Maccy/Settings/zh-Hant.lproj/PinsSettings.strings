@@ -3,6 +3,7 @@
 "Alias" = "標題";
 "Content" = "內容";
 "ContentIsNotText" = "不可編輯的內容（影像或檔案）";
+"ParagraphsTooLongToEdit" = "文字包含過長的段落，無法編輯。";
 "RichTextEditWarning" = "編輯時會捨棄所有格式。";
 
 "Folder" = "Folder";

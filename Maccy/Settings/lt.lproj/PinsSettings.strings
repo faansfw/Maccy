@@ -3,6 +3,7 @@
 "Alias" = "Pavadinimas";
 "Content" = "Turinys";
 "ContentIsNotText" = "Neredaguojamas turinys (vaizdas arba failas)";
+"ParagraphsTooLongToEdit" = "Tekste yra pastraipų, kurios per ilgos redaguoti.";
 "RichTextEditWarning" = "Redaguojant bus panaikintas visas formatavimas.";
 
 "Folder" = "Folder";

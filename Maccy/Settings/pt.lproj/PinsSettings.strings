@@ -1,5 +1,6 @@
 "Content" = "Conteúdo";
 "ContentIsNotText" = "Conteúdo não editável (imagem ou ficheiro)";
+"ParagraphsTooLongToEdit" = "O texto contém parágrafos demasiado longos para serem editados.";
 "RichTextEditWarning" = "A edição elimina toda a formatação.";
 "Title" = "Pinos";
 "Alias" = "Titlo";

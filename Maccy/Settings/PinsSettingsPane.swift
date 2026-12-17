@@ -126,10 +126,17 @@ struct PinsSettingsPane: View {
   @Environment(AppState.self) private var appState
   @Environment(\.modelContext) private var modelContext
 
-  @Query(filter: #Predicate<HistoryItem> { $0.pin != nil }, sort: \.order)
-  private var items: [HistoryItem]
+  @Query(filter: #Predicate<HistoryItem> { $0.pin != nil })
+  private var pinnedItems: [HistoryItem]
 
   @Default(.pinFolders) private var folders
+  @Default(.pinOrder) private var pinOrder
+
+  /// Pinned items in the shared manual order (the same one the popup uses).
+  private var items: [HistoryItem] {
+    let position = Dictionary(pinOrder.pins.enumerated().map { ($1, $0) }) { first, _ in first }
+    return pinnedItems.sorted { (position[$0.pin ?? ""] ?? .max) < (position[$1.pin ?? ""] ?? .max) }
+  }
 
   @State private var selection: PersistentIdentifier?
 
@@ -183,7 +190,6 @@ struct PinsSettingsPane: View {
         }
       }
       .frame(minHeight: 220)
-      .onAppear(perform: normalizeOrder)
       .onDeleteCommand(perform: deleteSelected)
 
       HStack(spacing: 6) {
@@ -229,27 +235,12 @@ struct PinsSettingsPane: View {
     .padding()
   }
 
-  /// Items pinned before this build all carry order 0, so give them their
-  /// current positions once to make reordering meaningful.
-  private func normalizeOrder() {
-    guard items.contains(where: { $0.order == 0 }) else { return }
-
-    for (index, item) in items.enumerated() {
-      item.order = index + 1
-    }
-    AppState.shared.history.persistAndRefresh()
-  }
-
-  /// Reorders within one section by redistributing that section's own order
-  /// values, so items in other sections keep their positions.
+  /// Reorders within one section: the section's items swap among the slots
+  /// they already hold in the overall order, so other sections stay put.
   private func move(_ siblings: [HistoryItem], from source: IndexSet, to destination: Int) {
     var reordered = siblings
     reordered.move(fromOffsets: source, toOffset: destination)
-
-    for (item, order) in zip(reordered, siblings.map(\.order).sorted()) {
-      item.order = order
-    }
-    AppState.shared.history.persistAndRefresh()
+    apply(siblings: siblings, reordered: reordered)
   }
 
   private func move(by offset: Int) {
@@ -259,15 +250,23 @@ struct PinsSettingsPane: View {
     let newIndex = index + offset
     guard siblings.indices.contains(newIndex) else { return }
 
-    let order = siblings[index].order
-    siblings[index].order = siblings[newIndex].order
-    siblings[newIndex].order = order
-    AppState.shared.history.persistAndRefresh()
+    var reordered = siblings
+    reordered.swapAt(index, newIndex)
+    apply(siblings: siblings, reordered: reordered)
+  }
+
+  private func apply(siblings: [HistoryItem], reordered: [HistoryItem]) {
+    var pins = items.compactMap(\.pin)
+    let slots = siblings.compactMap { $0.pin.flatMap(pins.firstIndex(of:)) }
+    for (slot, item) in zip(slots, reordered) {
+      if let pin = item.pin { pins[slot] = pin }
+    }
+    appState.history.setPinOrder(pins)
   }
 
   private func deleteSelected() {
     guard let selection,
-          let item = appState.history.items.first(where: { $0.item.id == selection }) else {
+          let item = appState.history.pinnedItems.first(where: { $0.item.id == selection }) else {
       return
     }
 

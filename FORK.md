@@ -1,7 +1,7 @@
 # Maccy — форк с папками для закреплённых записей
 
 > **English summary.** This is a personal fork of [Maccy](https://github.com/p0deje/Maccy)
-> (based on tag `2.7.1`), built as `2.7.1-mod`. It adds folders and manual ordering for
+> (based on tag `2.8.0`), built as `2.8.0-mod`. It adds folders and manual ordering for
 > pinned items, removes the single-letter hotkey that pins used to carry (and with it the
 > 21-pin limit), collapses a long history behind a "show more" row, and strips Sparkle so
 > an official release can never overwrite an ad-hoc signed build. A prebuilt universal binary is
@@ -10,7 +10,7 @@
 > this fork; all credit for Maccy goes to [Alex Rodionov](https://github.com/p0deje).
 
 Форк сделан под один сценарий: когда закреплённых записей не десяток, а много,
-и их нужно раскладывать по темам. Всё остальное — обычный Maccy 2.7.1.
+и их нужно раскладывать по темам. Всё остальное — обычный Maccy 2.8.0.
 
 ## Чем отличается от оригинала
 
@@ -50,6 +50,22 @@
 Sparkle удалён из проекта целиком. Обновление = пересборка из исходников.
 Причина в [Ограничениях](#ограничения-и-предупреждения).
 
+### 6. Слияние с 2.8.0
+
+С 2.8.0 ручной порядок закреплённых хранится так же, как в оригинале
+(`Defaults[.pinOrder]`): закреплённые без папки можно перетаскивать прямо в окне,
+а в настройках порядок по-прежнему меняется по разделам. Старое поле
+`HistoryItem.order` читается один раз при первом запуске для переноса порядка.
+Закрепление по-прежнему не занимает букву; букву можно назначить вручную
+в редакторе записи (появился в 2.8.0).
+
+Кроме того в форке:
+- боковая панель папки обновляется на месте, а не пересоздаётся — клики
+  по ней больше не теряются;
+- пока открыта папка, превью не показывается и не сдвигает панель;
+- фото, скопированное на iPhone (Универсальный буфер обмена), сохраняется
+  картинкой, а не ссылкой на временный файл, который macOS быстро удаляет.
+
 ## Установка
 
 ### Готовая сборка
@@ -75,14 +91,13 @@ open -a Maccy
 
 ### Сборка из исходников
 
-Нужен **Xcode 27 beta или новее** — командных средств разработки со Swift 5.8
+Нужен **Xcode 27.3 или новее** — командных средств разработки со Swift 5.8
 не хватит. Зависимости подтянутся сами через Swift Package Manager.
 
 ```bash
 git clone https://github.com/faansfw/Maccy.git
 cd Maccy
 
-export DEVELOPER_DIR=/Applications/Xcode-beta.app/Contents/Developer
 xcodebuild -project Maccy.xcodeproj -scheme Maccy -configuration Release \
   -derivedDataPath ./DerivedData \
   -destination 'generic/platform=macOS' \

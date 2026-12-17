@@ -1,5 +1,10 @@
 import Defaults
 import SwiftUI
+import UniformTypeIdentifiers
+
+private enum PinReorderDrag {
+  static let contentType = UTType(exportedAs: "org.p0deje.Maccy.pin-reorder")
+}
 
 /// A folder entry in the pinned area. Its contents open in a panel beside the
 /// popup rather than expanding the list downwards.
@@ -70,6 +75,7 @@ struct PinsView: View {
   @State private var rowHovered: String?
   @State private var flyoutHovered: Bool = false
   @State private var hoverTask: Task<Void, Never>?
+  @State private var draggedItems: [HistoryItemDecorator] = []
 
   private static let hoverOpenDelay: Duration = .milliseconds(180)
   private static let hoverCloseDelay: Duration = .milliseconds(250)
@@ -82,9 +88,7 @@ struct PinsView: View {
     let sections = sections
 
     VStack(spacing: 0) {
-      MultipleSelectionListView(items: sections.loose.filter(\.isVisible)) { previous, item, next, index in
-        HistoryItemView(item: item, previous: previous, next: next, index: index)
-      }
+      looseItems(sections.loose.filter(\.isVisible))
 
       ForEach(sections.folders, id: \.name) { folder in
         FolderRowView(
@@ -121,6 +125,57 @@ struct PinsView: View {
       }
     }
     .onDisappear(perform: close)
+    .excludeFromWindowMovableByBackground()
+  }
+
+  /// Loose pins, reorderable by drag and drop (upstream 2.8.0) while not searching.
+  @ViewBuilder
+  private func looseItems(_ loose: [HistoryItemDecorator]) -> some View {
+    if appState.history.searchQuery.isEmpty {
+      MultipleSelectionListView(items: loose) { previous, item, next, index in
+        HistoryItemView(item: item, previous: previous, next: next, index: index)
+          .draggableItem(item)
+      }
+      .draggableContainer(
+        items: loose,
+        contentType: PinReorderDrag.contentType,
+        dragPreview: { draggedItems in
+          MultipleSelectionListView(items: draggedItems) { previous, item, next, index in
+            HistoryItemView(item: item, previous: previous, next: next, index: index)
+          }
+          .background(.regularMaterial)
+          .clipShape(SelectionAppearance.none.rect(cornerRadius: Popup.cornerRadius))
+        },
+        selection: Binding(
+          get: { appState.navigator.selection },
+          set: { appState.navigator.selection = $0 }
+        ),
+        draggedItems: $draggedItems,
+        moveAction: { source, destination in
+          withAnimation(.default.speed(2)) {
+            move(loose, from: source, to: destination)
+          }
+        }
+      )
+    } else {
+      MultipleSelectionListView(items: loose) { previous, item, next, index in
+        HistoryItemView(item: item, previous: previous, next: next, index: index)
+      }
+    }
+  }
+
+  /// Drag indexes refer to the loose pins only; translate them to positions
+  /// in the full pin order, which also holds the folder members.
+  private func move(_ loose: [HistoryItemDecorator], from source: IndexSet, to destination: Int) {
+    let all = appState.history.pinnedItems
+    let allSource = IndexSet(source.compactMap { all.firstIndex(of: loose[$0]) })
+    let allDestination: Int
+    if destination < loose.count {
+      allDestination = all.firstIndex(of: loose[destination]) ?? all.count
+    } else {
+      allDestination = loose.last.flatMap { all.firstIndex(of: $0) }.map { $0 + 1 } ?? all.count
+    }
+    appState.history.movePin(from: allSource, to: allDestination)
   }
 
   private func open(_ folder: String) {
@@ -158,7 +213,7 @@ struct PinsView: View {
       guard !Task.isCancelled else { return }
 
       if hovering {
-        open(folder)
+        if openFolder != folder { open(folder) }
       } else if rowHovered == nil, !flyoutHovered {
         close()
       }

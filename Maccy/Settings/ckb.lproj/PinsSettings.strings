@@ -3,6 +3,7 @@
 "Alias" = "ناونیشان";
 "Content" = "ناوەڕۆک";
 "ContentIsNotText" = "ناوەڕۆکی دەستکارینەکراو (وێنە یان فایل)";
+"ParagraphsTooLongToEdit" = "دەقەکە پەڕەگرافی تێدایە کە زۆر درێژن بۆ دەستکاریکردن.";
 "RichTextEditWarning" = "دەستکاریکردن هەموو فۆرماتەکە لادەبات.";
 
 "Folder" = "Folder";

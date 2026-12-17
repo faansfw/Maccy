@@ -3,6 +3,7 @@
 "Alias" = "Tittel";
 "Content" = "Innhold";
 "ContentIsNotText" = "Ikke-redigerbart innhold (bilde eller fil)";
+"ParagraphsTooLongToEdit" = "Teksten inneholder avsnitt som er for lange til å redigeres.";
 "RichTextEditWarning" = "Hvis du redigerer, slettes all formatering.";
 
 "Folder" = "Folder";

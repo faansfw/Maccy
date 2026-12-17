@@ -3,6 +3,7 @@
 "Alias" = "หัวข้อ";
 "Content" = "เนื้อหา";
 "ContentIsNotText" = "เนื้อหาที่ไม่สามารถแก้ไขได้ (รูปภาพหรือไฟล์)";
+"ParagraphsTooLongToEdit" = "ข้อความมีย่อหน้าที่ยาวเกินกว่าจะแก้ไขได้";
 "RichTextEditWarning" = "การแก้ไขจะลบการจัดรูปแบบทั้งหมด";
 
 "Folder" = "Folder";

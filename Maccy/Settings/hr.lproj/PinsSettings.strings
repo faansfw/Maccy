@@ -3,6 +3,7 @@
 "Alias" = "Naslov";
 "Content" = "Sadržaj";
 "ContentIsNotText" = "Sadržaj koji se ne može uređivati (slika ili datoteka)";
+"ParagraphsTooLongToEdit" = "Tekst sadrži odlomke koji su predugi za uređivanje.";
 "RichTextEditWarning" = "Uređivanjem će se odbaciti svo formatiranje.";
 
 "Folder" = "Folder";

@@ -3,6 +3,7 @@
 "Alias" = "عنوان";
 "Content" = "محتوا";
 "ContentIsNotText" = "محتوای غیرقابل ویرایش(عکس یا فایل)";
+"ParagraphsTooLongToEdit" = "متن دارای پاراگراف‌هایی است که برای ویرایش بیش از حد طولانی هستند.";
 "RichTextEditWarning" = "ویرایش باعث دور انداختن همه فرمت‌ها می‌شود.";
 
 "Folder" = "Folder";

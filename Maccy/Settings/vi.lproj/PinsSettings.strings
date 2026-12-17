@@ -3,6 +3,7 @@
 "Alias" = "Tiêu đề";
 "Content" = "Nội dung";
 "ContentIsNotText" = "Nội dung không thể chỉnh sửa (hình ảnh hoặc tệp tin)";
+"ParagraphsTooLongToEdit" = "Văn bản chứa các đoạn quá dài để chỉnh sửa.";
 "RichTextEditWarning" = "Chỉnh sửa sẽ loại bỏ tất cả định dạng.";
 
 "Folder" = "Folder";

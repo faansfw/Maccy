@@ -24,23 +24,33 @@ class Sorter {
   }
 
   func sort(_ items: [HistoryItem], by: By = Defaults[.sortBy]) -> [HistoryItem] {
-    let pinned = items
-      .enumerated()
-      .filter { $0.element.pin != nil }
-      // Index breaks ties so equal orders keep their relative position.
-      .sorted { ($0.element.order, $0.offset) < ($1.element.order, $1.offset) }
-      .map(\.element)
-
-    let unpinned = items
+    let sortedUnpinned = items
       .filter { $0.pin == nil }
-      .sorted { bySortingAlgorithm($0, $1, by) }
+      .sorted(by: { bySortingAlgorithm($0, $1, by) })
 
-    return Defaults[.pinTo] == .bottom ? unpinned + pinned : pinned + unpinned
-  }
+    let pinnedItems = items.filter { $0.pin != nil }
+    let pinOrder = Defaults[.pinOrder].pins
 
-  /// Order to give a newly pinned item so that it lands at the end.
-  func nextPinOrder(in items: [HistoryItem]) -> Int {
-    (items.filter { $0.pin != nil }.map(\.order).max() ?? 0) + 1
+    var pinnedByPin: [String: HistoryItem] = [:]
+    for item in pinnedItems {
+      if let pin = item.pin {
+        pinnedByPin[pin] = item
+      }
+    }
+
+    var orderedPinned: [HistoryItem] = pinOrder.compactMap { pinnedByPin[$0] }
+    let orderedPinSet = Set(pinOrder)
+    orderedPinned += pinnedItems.filter {
+      guard let pin = $0.pin else { return false }
+      return !orderedPinSet.contains(pin)
+    }
+
+    switch Defaults[.pinTo] {
+    case .top:
+      return orderedPinned + sortedUnpinned
+    case .bottom:
+      return sortedUnpinned + orderedPinned
+    }
   }
 
   private func bySortingAlgorithm(_ lhs: HistoryItem, _ rhs: HistoryItem, _ by: By) -> Bool {

@@ -3,6 +3,7 @@
 "Alias" = "标题";
 "Content" = "内容";
 "ContentIsNotText" = "不可编辑的内容（图像或文件）";
+"ParagraphsTooLongToEdit" = "文本包含过长的段落，无法编辑。";
 "RichTextEditWarning" = "编辑将放弃所有格式化。";
 
 "Folder" = "Folder";

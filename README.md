@@ -1,5 +1,5 @@
 > [!IMPORTANT]
-> **This is a fork, not the original Maccy.** Based on tag `2.7.1`, it adds folders and
+> **This is a fork, not the original Maccy.** Based on tag `2.8.0`, it adds folders and
 > manual ordering for pinned items, drops the per-pin hotkey (and with it the 21-pin
 > limit), collapses a long history, and removes Sparkle. Install it from
 > **[Releases](https://github.com/faansfw/Maccy/releases/latest)** — *not* from Homebrew
@@ -13,10 +13,10 @@
 
 <img width="128px" src="https://maccy.app/img/maccy/Logo.png" alt="Logo" />
 
-# Maccy 2.7.1-mod
+# Maccy 2.8.0-mod
 
 [![Latest release](https://img.shields.io/github/v/release/faansfw/Maccy?label=release)](https://github.com/faansfw/Maccy/releases/latest)
-[![Upstream](https://img.shields.io/badge/fork_of-p0deje%2FMaccy_2.7.1-lightgrey)](https://github.com/p0deje/Maccy)
+[![Upstream](https://img.shields.io/badge/fork_of-p0deje%2FMaccy_2.8.0-lightgrey)](https://github.com/p0deje/Maccy)
 
 Maccy is a lightweight clipboard manager for macOS. It keeps the history of what you copy
 and lets you quickly navigate, search, and use previous clipboard contents.
@@ -83,7 +83,7 @@ will not be able to paste. You have to do this again after every update, because
 ad-hoc signature makes macOS treat each build as a different app.
 
 Prefer to build it yourself? See [FORK.md](FORK.md#сборка-из-исходников) — it takes
-Xcode 27 beta and one `xcodebuild` command.
+Xcode 27.3 and one `xcodebuild` command.
 
 Русская инструкция по установке — в [FORK.md](FORK.md#установка).
 

@@ -3,6 +3,7 @@
 "Alias" = "Judul";
 "Content" = "Isi";
 "ContentIsNotText" = "Konten yang tidak dapat disunting (gambar atau berkas)";
+"ParagraphsTooLongToEdit" = "Teks berisi paragraf yang terlalu panjang untuk disunting.";
 "RichTextEditWarning" = "Menyunting akan menghapus semua format.";
 
 "Folder" = "Folder";

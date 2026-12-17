@@ -3,6 +3,7 @@
 "Alias" = "타이틀";
 "Content" = "콘텐츠";
 "ContentIsNotText" = "편집할 수 없는 콘텐츠(이미지 또는 파일)";
+"ParagraphsTooLongToEdit" = "텍스트에 편집하기에 너무 긴 문단이 포함되어 있습니다.";
 "RichTextEditWarning" = "편집하면 모든 서식이 삭제됩니다.";
 
 "Folder" = "Folder";

@@ -3,6 +3,7 @@
 "Alias" = "Cím";
 "Content" = "Tartalom";
 "ContentIsNotText" = "Nem szerkeszthető tartalom (kép vagy fájl)";
+"ParagraphsTooLongToEdit" = "A szöveg a szerkesztéshez túl hosszú bekezdéseket tartalmaz.";
 "RichTextEditWarning" = "A szerkesztés elveti az összes formázást.";
 
 "Folder" = "Folder";

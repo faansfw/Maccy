@@ -3,6 +3,7 @@
 "Alias" = "Sarlavha";
 "Content" = "Kontent";
 "ContentIsNotText" = "Tahrirlanmaydigan kontent (rasm yoki fayl)";
+"ParagraphsTooLongToEdit" = "Matnda tahrirlash uchun juda uzun paragraflar bor.";
 "RichTextEditWarning" = "Tahrirlash barcha formatlashni bekor qiladi.";
 
 "Folder" = "Folder";

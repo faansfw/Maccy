@@ -3,6 +3,7 @@
 "Alias" = "Назва";
 "Content" = "Кантэнт";
 "ContentIsNotText" = "Нерэдагавальны кантэнт (малюнак або файл)";
+"ParagraphsTooLongToEdit" = "Тэкст змяшчае абзацы, занадта доўгія для рэдагавання.";
 "RichTextEditWarning" = "Рэдагаванне адменіць усё фарматаванне.";
 
 "Folder" = "Folder";

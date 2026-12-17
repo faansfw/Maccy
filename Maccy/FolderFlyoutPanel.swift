@@ -30,6 +30,11 @@ private final class FlyoutPanel: NSPanel {
   override var canBecomeMain: Bool { false }
 }
 
+/// Takes the click that lands on the flyout while the popup keeps key status.
+private final class FlyoutHostingView: NSHostingView<AnyView> {
+  override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+}
+
 /// Shows the contents of a pinned-items folder in a panel beside the popup.
 ///
 /// The panel is placed outside the popup window, on whichever side has room:
@@ -44,6 +49,8 @@ final class FolderFlyoutPanel {
   private static let maxHeight: CGFloat = 420
 
   private var panel: FlyoutPanel?
+  private var hostingView: FlyoutHostingView?
+  private var deferredShow: Task<Void, Never>?
 
   private(set) var openFolder: String?
 
@@ -65,6 +72,22 @@ final class FolderFlyoutPanel {
     }
 
     openFolder = folder
+    deferredShow?.cancel()
+
+    // The preview would widen the popup and push the flyout away from the
+    // list, so close it and show the flyout once the popup has shrunk back.
+    let preview = AppState.shared.preview
+    if preview.state.isOpen || preview.state.isAnimating {
+      if preview.state.isOpen {
+        preview.togglePreview(trigger: .autoOpen)
+      }
+      deferredShow = Task { @MainActor in
+        try? await Task.sleep(for: .milliseconds(300))
+        guard !Task.isCancelled, openFolder == folder else { return }
+        show(folder: folder, items: items, rowFrame: rowFrame, modifierFlags: modifierFlags, onHover: onHover)
+      }
+      return
+    }
 
     let height = min(
       Self.maxHeight,
@@ -72,15 +95,20 @@ final class FolderFlyoutPanel {
     )
     let frame = frame(besides: parent, rowFrame: rowFrame, height: height)
 
-    let rootView = FolderFlyoutView(items: items, onHover: onHover)
-      .environment(AppState.shared)
-      .environment(modifierFlags)
+    let rootView = AnyView(
+      FolderFlyoutView(items: items, onHover: onHover)
+        .environment(AppState.shared)
+        .environment(modifierFlags)
+    )
 
-    if let panel {
-      panel.contentView = NSHostingView(rootView: rootView)
+    if let panel, let hostingView {
+      // Update in place: swapping the hosting view drops clicks in flight.
+      hostingView.rootView = rootView
       panel.setFrame(frame, display: true)
       return
     }
+
+    let hostingView = FlyoutHostingView(rootView: rootView)
 
     let panel = FlyoutPanel(
       contentRect: frame,
@@ -96,23 +124,26 @@ final class FolderFlyoutPanel {
     panel.hasShadow = true
     panel.animationBehavior = .none
     panel.collectionBehavior = [.auxiliary, .stationary, .moveToActiveSpace, .fullScreenAuxiliary]
-    panel.contentView = NSHostingView(rootView: rootView)
+    panel.contentView = hostingView
 
     parent.addChildWindow(panel, ordered: .above)
     panel.setFrame(frame, display: true)
     panel.orderFront(nil)
 
     self.panel = panel
+    self.hostingView = hostingView
   }
 
   func hide() {
     openFolder = nil
+    deferredShow?.cancel()
 
     guard let panel else { return }
 
     panel.parent?.removeChildWindow(panel)
     panel.orderOut(nil)
     self.panel = nil
+    self.hostingView = nil
   }
 
   /// Right of the popup when it fits, otherwise left of it, always clamped to

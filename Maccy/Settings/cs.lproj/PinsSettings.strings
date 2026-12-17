@@ -3,6 +3,7 @@
 "Alias" = "Titul";
 "Content" = "Obsah";
 "ContentIsNotText" = "Neupravitelný obsah (obrázek nebo soubor)";
+"ParagraphsTooLongToEdit" = "Text obsahuje odstavce, které jsou příliš dlouhé pro úpravy.";
 "RichTextEditWarning" = "Při úpravách se zruší veškeré formátování.";
 
 "Folder" = "Folder";

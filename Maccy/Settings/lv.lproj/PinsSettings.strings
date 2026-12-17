@@ -3,6 +3,7 @@
 "Alias" = "Nosaukums";
 "Content" = "Saturs";
 "ContentIsNotText" = "Nerediģējams saturs (attēls vai fails)";
+"ParagraphsTooLongToEdit" = "Tekstā ir rindkopas, kas ir pārāk garas rediģēšanai.";
 "RichTextEditWarning" = "Rediģējot tiks atteikts viss formatējums.";
 
 "Folder" = "Folder";

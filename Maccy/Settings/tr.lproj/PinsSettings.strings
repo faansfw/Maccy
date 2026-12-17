@@ -3,6 +3,7 @@
 "Alias" = "Başlık";
 "Content" = "İçerik";
 "ContentIsNotText" = "Düzenlenemeyen içerik (resim veya dosya)";
+"ParagraphsTooLongToEdit" = "Metin, düzenlenemeyecek kadar uzun paragraflar içeriyor.";
 "RichTextEditWarning" = "Düzenleme tüm biçimlendirmeyi atacaktır.";
 
 "Folder" = "Folder";

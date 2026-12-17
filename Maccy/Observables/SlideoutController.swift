@@ -227,11 +227,14 @@ class SlideoutController {
     guard autoOpenEnabled else { return }
     guard !autoOpenSuppressed else { return }
     guard !state.isOpen else { return }
+    // No preview while a pinned-items folder is open beside the popup.
+    guard FolderFlyoutPanel.shared.openFolder == nil else { return }
 
     autoOpenTask = Task { @MainActor in
       try? await Task.sleep(for: .milliseconds(Defaults[.previewDelay]))
       guard !Task.isCancelled else { return }
       guard Defaults[.openPreviewAutomatically] else { return }
+      guard FolderFlyoutPanel.shared.openFolder == nil else { return }
 
       if !state.isOpen {
         togglePreview(trigger: .autoOpen)

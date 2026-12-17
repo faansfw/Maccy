@@ -29,6 +29,10 @@ class Clipboard {
     .concealed,
     .transient
   ]
+  private let unpersistableTypes: Set<NSPasteboard.PasteboardType> = [
+    .appleWebArchive,
+    .safariWebArchve
+  ]
 
   private var enabledTypes: Set<NSPasteboard.PasteboardType> { Defaults[.enabledPasteboardTypes] }
   private var disabledTypes: Set<NSPasteboard.PasteboardType> { supportedTypes.subtracting(enabledTypes) }
@@ -60,6 +64,12 @@ class Clipboard {
   func restart() {
     timer?.invalidate()
     start()
+  }
+
+  func isPersistable(_ type: NSPasteboard.PasteboardType) -> Bool {
+    return !unpersistableTypes.contains(type) &&
+             !type.rawValue.hasPrefix(microsoftSourcePrefix) &&
+             !type.rawValue.hasPrefix(dynamicTypePrefix)
   }
 
   @MainActor
@@ -198,8 +208,7 @@ class Clipboard {
 
       types = types
         .subtracting(disabledTypes)
-        .filter { !$0.rawValue.starts(with: dynamicTypePrefix) }
-        .filter { !$0.rawValue.starts(with: microsoftSourcePrefix) }
+        .filter(isPersistable)
 
       // Avoid reading Microsoft Word links from bookmarks and cross-references.
       // https://github.com/p0deje/Maccy/issues/613
@@ -212,6 +221,8 @@ class Clipboard {
         contents.append(HistoryItemContent(type: type.rawValue, value: item.data(forType: type)))
       }
     })
+
+    embedUniversalClipboardImage(into: &contents)
 
     guard !contents.isEmpty else {
       return
@@ -228,6 +239,29 @@ class Clipboard {
     historyItem.title = historyItem.generateTitle()
 
     onNewCopyHooks.forEach({ $0(historyItem) })
+  }
+
+  /// Photos copied on an iPhone (Universal Clipboard) arrive as a file URL into
+  /// a temporary folder that macOS empties soon after, leaving only a dead path
+  /// in the history. Store the image itself instead of the link.
+  private func embedUniversalClipboardImage(into contents: inout [HistoryItemContent]) {
+    let imageTypes: [String: NSPasteboard.PasteboardType] = [
+      "jpeg": .jpeg, "jpg": .jpeg, "png": .png, "heic": .heic, "tiff": .tiff, "tif": .tiff
+    ]
+    let fileURLType = NSPasteboard.PasteboardType.fileURL.rawValue
+
+    guard contents.contains(where: { $0.type == NSPasteboard.PasteboardType.universalClipboard.rawValue }),
+          !contents.contains(where: { content in imageTypes.values.contains { $0.rawValue == content.type } }),
+          let urlData = contents.first(where: { $0.type == fileURLType })?.value,
+          let url = URL(dataRepresentation: urlData, relativeTo: nil, isAbsolute: true),
+          let type = imageTypes[url.pathExtension.lowercased()],
+          !disabledTypes.contains(type),
+          let imageData = try? Data(contentsOf: url) else {
+      return
+    }
+
+    contents.removeAll { $0.type == fileURLType }
+    contents.append(HistoryItemContent(type: type.rawValue, value: imageData))
   }
 
   private func shouldIgnore(_ types: Set<NSPasteboard.PasteboardType>) -> Bool {

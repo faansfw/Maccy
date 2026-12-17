@@ -3,6 +3,7 @@
 "Alias" = "Título";
 "Content" = "Conteúdo";
 "ContentIsNotText" = "Conteúdo não editável (imagem ou ficheiro)";
+"ParagraphsTooLongToEdit" = "O texto contém parágrafos longos demais para serem editados.";
 "RichTextEditWarning" = "A edição elimina toda a formatação.";
 
 "Folder" = "Folder";

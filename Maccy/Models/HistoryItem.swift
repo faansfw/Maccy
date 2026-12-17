@@ -6,9 +6,64 @@ import Vision
 
 @Model
 class HistoryItem {
-  /// Marker stored in `pin` for pinned items. Pins used to double as hotkey
-  /// assignments; that was dropped, so any unique non-nil value will do.
+  /// Marker the fork stores in `pin` when pinning: unique, maps to no key,
+  /// so the pin gets no hotkey (one can still be assigned in the item editor).
   static var newPinMarker: String { UUID().uuidString }
+
+  @MainActor
+  static var supportedPins: Set<String> {
+    // "a" reserved for select all
+    // "q" reserved for quit
+    // "v" reserved for paste
+    // "w" reserved for close window
+    // "z" reserved for undo/redo
+    // "," reserved for preferences
+    // "`" reserved for cycling through windows
+    var keys = Set([
+      "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l",
+      "m", "n", "o", "p", "r", "s", "t", "u", "x", "y",
+      "[", "]", ";", "'", ".", "/", "-", "=", "\\"
+    ])
+
+    if let deleteKey = KeyChord.deleteKey,
+       let character = Sauce.shared.character(for: Int(deleteKey.QWERTYKeyCode), modifiers: .cocoa([])) {
+      keys.remove(character)
+    }
+
+    if let pinKey = KeyChord.pinKey,
+       let character = Sauce.shared.character(for: Int(pinKey.QWERTYKeyCode), modifiers: .cocoa([])) {
+      keys.remove(character)
+    }
+    if let previewKey = KeyChord.previewKey,
+       let character = Sauce.shared.character(for: Int(previewKey.QWERTYKeyCode), modifiers: .cocoa([])) {
+      keys.remove(character)
+    }
+
+    return keys
+  }
+
+  // Letters first, then symbols.
+  static func sortedPins(_ pins: some Sequence<String>) -> [String] {
+    pins.sorted { lhs, rhs in
+      let lhsIsLetter = lhs.first?.isLetter ?? false
+      let rhsIsLetter = rhs.first?.isLetter ?? false
+      return lhsIsLetter == rhsIsLetter ? lhs < rhs : lhsIsLetter
+    }
+  }
+
+  @MainActor
+  static var availablePins: [String] {
+    History.shared.availablePins
+  }
+
+  @MainActor
+  static func availablePins(in items: [HistoryItem]) -> [String] {
+    let assignedPins = Set(items.compactMap(\.pin))
+    return Array(supportedPins.subtracting(assignedPins))
+  }
+
+  @MainActor
+  static var randomAvailablePin: String { availablePins.randomElement() ?? "" }
 
   private static let transientTypes: [String] = [
     NSPasteboard.PasteboardType.modified.rawValue,
@@ -31,7 +86,8 @@ class HistoryItem {
   var title = ""
   /// Name of the folder this pinned item belongs to, `nil` for loose items.
   var folderName: String?
-  /// Manual position among the pinned items. Unused while unpinned.
+  /// Legacy manual pin position (fork before 2.8.0). Only read once to seed
+  /// `Defaults[.pinOrder]`; kept so the store needs no migration.
   var order: Int = 0
 
   @Relationship(deleteRule: .cascade, inverse: \HistoryItemContent.item)
@@ -55,16 +111,26 @@ class HistoryItem {
       }
   }
 
+  @MainActor
   func generateTitle() -> String {
-    guard image == nil else {
+    let pasteboardImageData = contentData(Self.imageTypes)
+    let universalClipboardImageURL = universalClipboardImage ? fileURLs.first : nil
+    guard pasteboardImageData == nil && universalClipboardImageURL == nil else {
       Task {
-        self.performTextRecognition()
+        if let recognizedText = await Self.recognizeText(
+          imageData: pasteboardImageData,
+          fileURL: universalClipboardImageURL
+        ) {
+          self.title = recognizedText
+        }
       }
       return ""
     }
 
     // 1k characters is trade-off for performance
-    var title = previewableText.shortened(to: 1_000)
+    var title = previewableText
+      .shortened(to: 1_000)
+      .removingScalarsUnsafeForTitleLayout()
 
     if Defaults[.showSpecialSymbols] {
       if let range = title.range(of: "^ +", options: .regularExpression) {
@@ -192,31 +258,44 @@ class HistoryItem {
       .compactMap { $0.value }
   }
 
-  private func performTextRecognition() {
-    guard let cgImage = image?.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
-      return
+  nonisolated private static let textRecognitionQueue = DispatchQueue(
+    label: "org.p0deje.Maccy.textRecognition",
+    qos: .utility
+  )
+
+  /// Runs OCR on a dedicated queue so the blocking Vision call never occupies
+  /// a thread of Swift's cooperative pool or the main thread.
+  nonisolated private static func recognizeText(imageData: Data?, fileURL: URL?) async -> String? {
+    await withCheckedContinuation { continuation in
+      textRecognitionQueue.async {
+        continuation.resume(returning: performTextRecognition(imageData: imageData, fileURL: fileURL))
+      }
+    }
+  }
+
+  nonisolated private static func performTextRecognition(imageData: Data?, fileURL: URL?) -> String? {
+    guard let data = imageData ?? fileURL.flatMap({ try? Data(contentsOf: $0) }) else {
+      return nil
     }
 
-    let requestHandler = VNImageRequestHandler(cgImage: cgImage)
-    let request = VNRecognizeTextRequest(completionHandler: recognizeTextHandler)
-    request.recognitionLevel = .fast
+    let requestHandler = VNImageRequestHandler(data: data)
+    let request = VNRecognizeTextRequest()
+    request.recognitionLevel = .accurate
+    request.automaticallyDetectsLanguage = true
 
     do {
       try requestHandler.perform([request])
     } catch {
       print("Unable to perform the request: \(error).")
-    }
-  }
-
-  private func recognizeTextHandler(request: VNRequest, error: Error?) {
-    guard let observations = request.results as? [VNRecognizedTextObservation] else {
-      return
+      return nil
     }
 
-    let recognizedStrings = observations.compactMap { observation in
-      return observation.topCandidates(1).first?.string
+    guard let observations = request.results else {
+      return nil
     }
 
-    self.title = recognizedStrings.joined(separator: "\n")
+    return observations
+      .compactMap { $0.topCandidates(1).first?.string }
+      .joined(separator: "\n")
   }
 }
