@@ -61,7 +61,7 @@ private struct LegacyDraggableItemDropDelegate<Item: Reorderable>: DropDelegate 
   }
 
   func performDrop(info: DropInfo) -> Bool {
-    dragContext.resetDragState()
+    dragContext.drop(item)
     return true
   }
 

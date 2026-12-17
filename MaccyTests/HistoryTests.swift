@@ -310,6 +310,31 @@ extension SharedStateTests {
       #expect(history.pinnedItems.map(\.title) == pinned.map(\.title))
     }
 
+    @Test("Fork: moving pins into, between and out of folders")
+    func movingPinsBetweenFolders() {
+      let pins = ["a", "b", "c"].map { title in
+        let item = history.add(historyItem(title))
+        history.togglePin(item)
+        return item
+      }
+      let (a, b, c) = (pins[0], pins[1], pins[2])
+
+      history.movePins([c], toFolder: "F")
+      #expect(c.folderName == "F")
+      #expect(history.pinnedItems == [a, b, c])
+
+      history.movePins([a], toFolder: "F")
+      #expect(history.pinnedItems == [b, c, a])
+
+      history.movePins([a], toFolder: "G", before: c)
+      #expect(a.folderName == "G")
+      #expect(history.pinnedItems == [b, a, c])
+
+      history.movePins([a, c], toFolder: nil, before: b)
+      #expect(a.folderName == nil && c.folderName == nil)
+      #expect(history.pinnedItems == [a, c, b])
+    }
+
     @Test("Unpinning updates pin order")
     func unpinningUpdatesPinOrder() {
       let item = history.add(historyItem("foo"))

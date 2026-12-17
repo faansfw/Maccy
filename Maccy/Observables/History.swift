@@ -595,6 +595,48 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
     pinManager.move(from: source, to: destination)
   }
 
+  /// Pins being dragged right now. Shared by the loose pins list and the
+  /// folder flyout so a drop in one can move items dragged from the other.
+  var draggedPins: [HistoryItemDecorator] = []
+
+  /// Reorders inside one section (loose pins or a folder). Drag indexes refer
+  /// to that section only, so translate them to the full pin order.
+  @MainActor
+  func movePins(in section: [HistoryItemDecorator], from source: IndexSet, to destination: Int) {
+    let all = pinnedItems
+    let allSource = IndexSet(source.compactMap { all.firstIndex(of: section[$0]) })
+    let allDestination: Int
+    if destination < section.count {
+      allDestination = all.firstIndex(of: section[destination]) ?? all.count
+    } else {
+      allDestination = section.last.flatMap { all.firstIndex(of: $0) }.map { $0 + 1 } ?? all.count
+    }
+    movePin(from: allSource, to: allDestination)
+  }
+
+  /// Moves pins into `folder` (`nil` = out of any folder), placing them before
+  /// `target` when given, otherwise after the folder's last item.
+  @MainActor
+  func movePins(_ moving: [HistoryItemDecorator], toFolder folder: String?, before target: HistoryItemDecorator? = nil) {
+    let movingPins = moving.compactMap(\.item.pin)
+    var pins = allPinnedItems.compactMap(\.item.pin).filter { !movingPins.contains($0) }
+
+    var index = pins.count
+    if let pin = target?.item.pin, !movingPins.contains(pin), let targetIndex = pins.firstIndex(of: pin) {
+      index = targetIndex
+    } else if let last = allPinnedItems.last(where: { $0.folderName == folder && !moving.contains($0) }),
+              let pin = last.item.pin, let lastIndex = pins.firstIndex(of: pin) {
+      index = lastIndex + 1
+    }
+    pins.insert(contentsOf: movingPins, at: index)
+
+    for item in moving {
+      item.item.folderName = folder
+    }
+    setPinOrder(pins)
+    persistAndRefresh()
+  }
+
   /// Sets the whole manual pin order at once (fork's Pins settings pane).
   @MainActor
   func setPinOrder(_ pins: [String]) {

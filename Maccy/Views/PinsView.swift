@@ -2,8 +2,51 @@ import Defaults
 import SwiftUI
 import UniformTypeIdentifiers
 
-private enum PinReorderDrag {
+enum PinReorderDrag {
   static let contentType = UTType(exportedAs: "org.p0deje.Maccy.pin-reorder")
+}
+
+extension View {
+  /// Drag-and-drop for one section of pins: reorders inside it and accepts pins
+  /// dragged from another section, moving them into `folder` (`nil` = loose).
+  @MainActor
+  func pinDragContainer(_ items: [HistoryItemDecorator], folder: String?, appState: AppState) -> some View {
+    let history = appState.history
+    let navigator = appState.navigator
+    return draggableContainer(
+      items: items,
+      contentType: PinReorderDrag.contentType,
+      dragPreview: { draggedItems in
+        MultipleSelectionListView(items: draggedItems) { previous, item, next, index in
+          HistoryItemView(item: item, previous: previous, next: next, index: index)
+        }
+        .background(.regularMaterial)
+        .clipShape(SelectionAppearance.none.rect(cornerRadius: Popup.cornerRadius))
+      },
+      selection: Binding(get: { navigator.selection }, set: { navigator.selection = $0 }),
+      draggedItems: Binding(get: { history.draggedPins }, set: { history.draggedPins = $0 }),
+      moveAction: { source, destination in
+        withAnimation(.default.speed(2)) {
+          history.movePins(in: items, from: source, to: destination)
+        }
+      },
+      foreignDropAction: { dragged, target in
+        history.movePins(dragged, toFolder: folder, before: target)
+      }
+    )
+  }
+
+  /// Drop onto free space of a section: moves pins from elsewhere into `folder`.
+  @MainActor
+  func pinFolderDropTarget(_ folder: String?, appState: AppState, isTargeted: Binding<Bool>? = nil) -> some View {
+    onDrop(of: [PinReorderDrag.contentType], isTargeted: isTargeted) { _ in
+      let history = appState.history
+      let moving = history.draggedPins.filter { $0.folderName != folder }
+      guard !moving.isEmpty else { return false }
+      history.movePins(moving, toFolder: folder)
+      return true
+    }
+  }
 }
 
 /// A folder entry in the pinned area. Its contents open in a panel beside the
@@ -12,6 +55,7 @@ private struct FolderRowView: View {
   let name: String
   let count: Int
   let isOpen: Bool
+  var isDropTarget: Bool = false
   let onFrameChange: (CGRect) -> Void
   let onHover: (Bool) -> Void
   let onTap: () -> Void
@@ -45,6 +89,10 @@ private struct FolderRowView: View {
       isOpen ? Color.accentColor.opacity(0.8) : Color.white.opacity(0.001),
       in: .rect(cornerRadius: Popup.cornerRadius)
     )
+    .overlay(
+      RoundedRectangle(cornerRadius: Popup.cornerRadius)
+        .stroke(Color.accentColor, lineWidth: isDropTarget ? 2 : 0)
+    )
     .background(
       GeometryReader { geo in
         Color.clear
@@ -75,7 +123,7 @@ struct PinsView: View {
   @State private var rowHovered: String?
   @State private var flyoutHovered: Bool = false
   @State private var hoverTask: Task<Void, Never>?
-  @State private var draggedItems: [HistoryItemDecorator] = []
+  @State private var dropTargetFolder: String?
 
   private static let hoverOpenDelay: Duration = .milliseconds(180)
   private static let hoverCloseDelay: Duration = .milliseconds(250)
@@ -95,6 +143,7 @@ struct PinsView: View {
           name: folder.name,
           count: folder.items.count,
           isOpen: openFolder == folder.name,
+          isDropTarget: dropTargetFolder == folder.name,
           onFrameChange: { rowFrames[folder.name] = $0 },
           onHover: { hovering in
             rowHovered = hovering ? folder.name : nil
@@ -109,8 +158,18 @@ struct PinsView: View {
             }
           }
         )
+        .pinFolderDropTarget(
+          folder.name,
+          appState: appState,
+          isTargeted: Binding(
+            get: { dropTargetFolder == folder.name },
+            set: { dropTargetFolder = $0 ? folder.name : (dropTargetFolder == folder.name ? nil : dropTargetFolder) }
+          )
+        )
       }
     }
+    // Pins dropped on free space of the pinned area leave their folder.
+    .pinFolderDropTarget(nil, appState: appState)
     .onChange(of: scenePhase) {
       if scenePhase != .active { close() }
     }
@@ -128,7 +187,7 @@ struct PinsView: View {
     .excludeFromWindowMovableByBackground()
   }
 
-  /// Loose pins, reorderable by drag and drop (upstream 2.8.0) while not searching.
+  /// Loose pins, reorderable by drag and drop while not searching.
   @ViewBuilder
   private func looseItems(_ loose: [HistoryItemDecorator]) -> some View {
     if appState.history.searchQuery.isEmpty {
@@ -136,46 +195,12 @@ struct PinsView: View {
         HistoryItemView(item: item, previous: previous, next: next, index: index)
           .draggableItem(item)
       }
-      .draggableContainer(
-        items: loose,
-        contentType: PinReorderDrag.contentType,
-        dragPreview: { draggedItems in
-          MultipleSelectionListView(items: draggedItems) { previous, item, next, index in
-            HistoryItemView(item: item, previous: previous, next: next, index: index)
-          }
-          .background(.regularMaterial)
-          .clipShape(SelectionAppearance.none.rect(cornerRadius: Popup.cornerRadius))
-        },
-        selection: Binding(
-          get: { appState.navigator.selection },
-          set: { appState.navigator.selection = $0 }
-        ),
-        draggedItems: $draggedItems,
-        moveAction: { source, destination in
-          withAnimation(.default.speed(2)) {
-            move(loose, from: source, to: destination)
-          }
-        }
-      )
+      .pinDragContainer(loose, folder: nil, appState: appState)
     } else {
       MultipleSelectionListView(items: loose) { previous, item, next, index in
         HistoryItemView(item: item, previous: previous, next: next, index: index)
       }
     }
-  }
-
-  /// Drag indexes refer to the loose pins only; translate them to positions
-  /// in the full pin order, which also holds the folder members.
-  private func move(_ loose: [HistoryItemDecorator], from source: IndexSet, to destination: Int) {
-    let all = appState.history.pinnedItems
-    let allSource = IndexSet(source.compactMap { all.firstIndex(of: loose[$0]) })
-    let allDestination: Int
-    if destination < loose.count {
-      allDestination = all.firstIndex(of: loose[destination]) ?? all.count
-    } else {
-      allDestination = loose.last.flatMap { all.firstIndex(of: $0) }.map { $0 + 1 } ?? all.count
-    }
-    appState.history.movePin(from: allSource, to: allDestination)
   }
 
   private func open(_ folder: String) {
@@ -207,10 +232,13 @@ struct PinsView: View {
   /// Opens on hover after a short delay and closes once the pointer has left
   /// both the row and the flyout, so moving between them does not flicker.
   private func scheduleHoverUpdate(for folder: String, hovering: Bool) {
+    // While dragging, keep the flyout as it is: it may be the drag source.
+    guard !appState.navigator.isDragAndDropInProgress else { return }
+
     hoverTask?.cancel()
     hoverTask = Task { @MainActor in
       try? await Task.sleep(for: hovering ? Self.hoverOpenDelay : Self.hoverCloseDelay)
-      guard !Task.isCancelled else { return }
+      guard !Task.isCancelled, !appState.navigator.isDragAndDropInProgress else { return }
 
       if hovering {
         if openFolder != folder { open(folder) }

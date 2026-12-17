@@ -3,13 +3,18 @@ import SwiftUI
 
 /// Contents of an open folder.
 struct FolderFlyoutView: View {
+  @Environment(AppState.self) private var appState
+
+  let folder: String
   let items: [HistoryItemDecorator]
   let onHover: (Bool) -> Void
 
   var body: some View {
     MultipleSelectionListView(items: items) { previous, item, next, index in
       HistoryItemView(item: item, previous: previous, next: next, index: index)
+        .draggableItem(item)
     }
+    .pinDragContainer(items, folder: folder, appState: appState)
     .padding(.vertical, Popup.verticalPadding)
     .padding(.horizontal, Popup.horizontalPadding)
     .frame(maxHeight: .infinity, alignment: .top)
@@ -19,6 +24,7 @@ struct FolderFlyoutView: View {
       RoundedRectangle(cornerRadius: Popup.cornerRadius + Popup.horizontalPadding)
         .stroke(Color.secondary.opacity(0.25), lineWidth: 1)
     )
+    .pinFolderDropTarget(folder, appState: appState)
     .onHover(perform: onHover)
   }
 }
@@ -96,7 +102,7 @@ final class FolderFlyoutPanel {
     let frame = frame(besides: parent, rowFrame: rowFrame, height: height)
 
     let rootView = AnyView(
-      FolderFlyoutView(items: items, onHover: onHover)
+      FolderFlyoutView(folder: folder, items: items, onHover: onHover)
         .environment(AppState.shared)
         .environment(modifierFlags)
     )

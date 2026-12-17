@@ -11,6 +11,9 @@ private struct DraggableContainerModifier<Item: Reorderable, DragPreview: View>:
   @Binding var draggedItems: [Item]
 
   let moveAction: (IndexSet, Int) -> Void
+  /// Fork: called when items dragged from another container (sharing the
+  /// same `draggedItems` binding) are dropped onto `target` in this one.
+  let foreignDropAction: (([Item], Item) -> Void)?
 
   @State private var active: Item?
   @State private var lastDropPosition: DropPosition<Item.ID>?
@@ -35,7 +38,8 @@ private struct DraggableContainerModifier<Item: Reorderable, DragPreview: View>:
       dragPreview: preview,
       startDrag: startDrag,
       resetDragState: resetDragState,
-      move: move
+      move: move,
+      drop: drop
     )
   }
 
@@ -57,7 +61,16 @@ private struct DraggableContainerModifier<Item: Reorderable, DragPreview: View>:
     AppState.shared.navigator.isDragAndDropInProgress = true
   }
 
+  private func drop(on target: Any) {
+    if active == nil, let target = target as? Item, !draggedItems.isEmpty {
+      foreignDropAction?(draggedItems, target)
+    }
+    resetDragState()
+  }
+
   private func resetDragState() {
+    // Only the container that started the drag owns the (possibly shared) state.
+    guard active != nil else { return }
     draggedItems = []
     active = nil
     lastDropPosition = nil
@@ -136,7 +149,7 @@ private struct DraggableItemModifier<Item: Reorderable>: ViewModifier {
           }
         }
         .onDrop(of: [dragContext.contentType], isTargeted: nil) { _ in
-          dragContext.resetDragState()
+          dragContext.drop(item)
           return true
         }
         .onDropSessionUpdated { session in
@@ -182,6 +195,7 @@ struct ReorderableDragContext {
   let startDrag: (Any) -> Void
   let resetDragState: () -> Void
   let move: (Any, ReorderableDropEdge) -> Void
+  let drop: (Any) -> Void
 }
 
 enum ReorderableDropEdge: Equatable {
@@ -228,7 +242,8 @@ extension View {
     @ViewBuilder dragPreview: @escaping ([Item]) -> DragPreview,
     selection: Binding<Selection<Item>>,
     draggedItems: Binding<[Item]>,
-    moveAction: @escaping (IndexSet, Int) -> Void
+    moveAction: @escaping (IndexSet, Int) -> Void,
+    foreignDropAction: (([Item], Item) -> Void)? = nil
   ) -> some View {
     modifier(
       DraggableContainerModifier(
@@ -237,7 +252,8 @@ extension View {
         dragPreview: dragPreview,
         selection: selection,
         draggedItems: draggedItems,
-        moveAction: moveAction
+        moveAction: moveAction,
+        foreignDropAction: foreignDropAction
       )
     )
   }
