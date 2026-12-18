@@ -13,7 +13,7 @@
 
 <img width="128px" src="https://maccy.app/img/maccy/Logo.png" alt="Logo" />
 
-# Maccy 2.8.0-mod
+# Maccy 2.8.1-mod
 
 [![Latest release](https://img.shields.io/github/v/release/faansfw/Maccy?label=release)](https://github.com/faansfw/Maccy/releases/latest)
 [![Upstream](https://img.shields.io/badge/fork_of-p0deje%2FMaccy_2.8.0-lightgrey)](https://github.com/p0deje/Maccy)
@@ -65,7 +65,7 @@ Added by this fork:
 > will overwrite this fork. Use the steps below instead.
 > Эта сборка ставится только отсюда — Homebrew и maccy.app поставят оригинал.
 
-Download `Maccy-2.7.1-mod.zip` from the
+Download `Maccy-2.8.1-mod.zip` from the
 [latest release](https://github.com/faansfw/Maccy/releases/latest), unpack it and move
 `Maccy.app` to Applications. The build is universal (Apple Silicon and Intel) and needs
 macOS 14 Sonoma or higher.

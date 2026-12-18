@@ -1,7 +1,7 @@
 # Maccy — форк с папками для закреплённых записей
 
 > **English summary.** This is a personal fork of [Maccy](https://github.com/p0deje/Maccy)
-> (based on tag `2.8.0`), built as `2.8.0-mod`. It adds folders and manual ordering for
+> (based on tag `2.8.0`), built as `2.8.1-mod`. It adds folders and manual ordering for
 > pinned items, removes the single-letter hotkey that pins used to carry (and with it the
 > 21-pin limit), collapses a long history behind a "show more" row, and strips Sparkle so
 > an official release can never overwrite an ad-hoc signed build. A prebuilt universal binary is
@@ -66,11 +66,33 @@ Sparkle удалён из проекта целиком. Обновление = 
 - фото, скопированное на iPhone (Универсальный буфер обмена), сохраняется
   картинкой, а не ссылкой на временный файл, который macOS быстро удаляет.
 
+### 7. Перетаскивание по папкам (2.8.1-mod)
+
+Записи перетаскиваются внутри папки, из общего списка в папку (на строку
+папки или в её открытый список), из папки в общий список и в другую папку.
+Обе части делят одно «что тащим» (`History.draggedPins`), бросок в чужой
+список переносит записи на место броска (`History.movePins`). Пока идёт
+перетаскивание, список папки не закрывается — он может быть источником.
+
+### 8. Оформленное превью (2.8.1-mod)
+
+RTF и HTML показываются с оформлением, а простой текст, похожий на Markdown,
+рисуется с заголовками, таблицами, списками и кодом (`RichPreview.swift`,
+swift-markdown). Из HTML вырезается всё, что грузится из сети; нечитаемые на
+фоне окна цвета заменяются. Таблицы требуют TextKit 1.
+
+Превью, открывшееся само, закрывается, когда мышь уходит из окна; открытое
+вручную остаётся. Задержка по умолчанию — 700 мс.
+
+### 9. Горячие клавиши по умолчанию
+
+Закрепить ⌘D, удалить ⌘R, превью ⌘F, открыть Maccy ⇧⌘C.
+
 ## Установка
 
 ### Готовая сборка
 
-Скачайте `Maccy-2.7.1-mod.zip` на странице
+Скачайте `Maccy-2.8.1-mod.zip` на странице
 [Releases](https://github.com/faansfw/Maccy/releases/latest), распакуйте и
 перенесите `Maccy.app` в «Программы». Дальше два обязательных шага:
 
