@@ -56,6 +56,11 @@ struct ContentView: View {
         try? await appState.history.load()
       }
     }
+    .onHover { hovering in
+      if !hovering {
+        appState.preview.hideAutoOpenedPreview()
+      }
+    }
     .animation(.easeInOut(duration: 0.2), value: appState.searchVisible)
     .environment(appState)
     .environment(modifierFlags)

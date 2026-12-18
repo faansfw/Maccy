@@ -108,6 +108,8 @@ class SlideoutController {
   private var autoOpenTask: Task<Void, Never>?
   private var autoOpenSuppressed = false
   private var autoOpenEnabled = true
+  /// Opened by the user (hotkey, button) rather than by hovering an item.
+  private var openedManually = false
 
   init(onContentResize: @escaping (CGFloat) -> Void, onSlideoutResize: @escaping (CGFloat) -> Void) {
     self.onContentResize = onContentResize
@@ -159,6 +161,7 @@ class SlideoutController {
     }
 
     cancelAutoOpen()
+    openedManually = !state.isOpen && trigger == .manual
     withAnimation(.easeInOut(duration: Self.animationDuration), completionCriteria: .removed) {
       if let window = nswindow {
         togglePreviewStateWithAnimation(windowFrame: window.frame)
@@ -239,6 +242,15 @@ class SlideoutController {
       if !state.isOpen {
         togglePreview(trigger: .autoOpen)
       }
+    }
+  }
+
+  /// The pointer left the popup: close a preview that opened by itself and
+  /// drop a pending auto-open. A preview opened by hand stays.
+  func hideAutoOpenedPreview() {
+    cancelAutoOpen()
+    if state.isOpen && !openedManually {
+      togglePreview(trigger: .autoOpen)
     }
   }
 
