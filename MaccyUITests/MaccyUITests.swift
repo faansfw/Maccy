@@ -263,7 +263,7 @@ class MaccyUITests: XCTestCase {
 
   func testDeleteEntry() {
     popUpWithMouse()
-    app.typeKey(.delete, modifierFlags: [.option])
+    app.typeKey("r", modifierFlags: [.command])
     assertNotExists(items[copy1])
 
     app.typeKey(.escape, modifierFlags: [])
@@ -274,7 +274,7 @@ class MaccyUITests: XCTestCase {
   func testDeleteEntryDuringSearch() {
     popUpWithMouse()
     search(copy2)
-    app.typeKey(.delete, modifierFlags: [.option])
+    app.typeKey("r", modifierFlags: [.command])
     assertNotExists(items[copy2])
 
     app.typeKey(.escape, modifierFlags: [])
@@ -739,7 +739,7 @@ class MaccyUITests: XCTestCase {
 
   private func pin(_ title: String) {
     hover(items[title].firstMatch)
-    app.typeKey("p", modifierFlags: [.option])
+    app.typeKey("d", modifierFlags: [.command])
     usleep(1_500_000)
   }
 

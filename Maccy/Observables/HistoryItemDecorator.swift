@@ -57,6 +57,10 @@ class HistoryItemDecorator: Identifiable, Hashable, HasVisibility {
   var thumbnailImage: NSImage?
   var applicationImage: ApplicationImage
 
+  /// Formatted preview (rich text or rendered Markdown), `nil` for plain text.
+  @ObservationIgnored
+  private(set) lazy var richPreview: NSAttributedString? = hasImage ? nil : RichPreview.make(for: item)
+
   @ObservationIgnored
   private(set) lazy var imageSize: String? = item.imageData.map {
     ByteCountFormatter.string(fromByteCount: Int64($0.count), countStyle: .file)

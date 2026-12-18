@@ -53,7 +53,10 @@ struct PreviewItemView: View {
           }
         }
       } else {
-        if item.previewText.byteCount >= Self.largeTextThreshold {
+        if let richPreview = item.richPreview {
+          RichTextView(text: richPreview)
+            .id("richpreview-\(item.id)")
+        } else if item.previewText.byteCount >= Self.largeTextThreshold {
           LargeTextView(text: item.previewText.string)
             .id("textpreview-\(item.id)")
         } else {

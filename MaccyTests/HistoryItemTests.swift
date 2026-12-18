@@ -168,6 +168,55 @@ extension SharedStateTests {
       #expect(item2.pin == "")
     }
 
+    @Test("Fork: Markdown is detected and rendered with a real table")
+    func markdownPreview() throws {
+      let markdown = """
+      # Отчёт
+
+      Текст с **жирным** и `кодом`.
+
+      | Сервис | Статус |
+      |---|---|
+      | Hub | ok |
+      | Track | **down** |
+
+      - пункт один
+      - пункт два
+
+      ```
+      let x = 1
+      ```
+      """
+      #expect(RichPreview.looksLikeMarkdown(markdown))
+      #expect(!RichPreview.looksLikeMarkdown("просто текст, file_name_with_underscores.txt"))
+
+      let rendered = try #require(RichPreview.make(for: historyItem(markdown)))
+      #expect(!rendered.string.contains("|---|"))
+      #expect(!rendered.string.contains("**"))
+
+      var hasTable = false
+      rendered.enumerateAttribute(.paragraphStyle, in: NSRange(location: 0, length: rendered.length)) { value, _, _ in
+        if let style = value as? NSParagraphStyle, style.textBlocks.contains(where: { $0 is NSTextTableBlock }) {
+          hasTable = true
+        }
+      }
+      #expect(hasTable)
+
+      #expect(RichPreview.make(for: historyItem("просто текст")) == nil)
+
+      // Snapshot for eyeballing the result.
+      let textView = NSTextView(usingTextLayoutManager: false)
+      textView.frame = NSRect(x: 0, y: 0, width: 380, height: 400)
+      textView.textStorage?.setAttributedString(rendered)
+      textView.sizeToFit()
+      if let rep = textView.bitmapImageRepForCachingDisplay(in: textView.bounds) {
+        textView.cacheDisplay(in: textView.bounds, to: rep)
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("rich-preview.png")
+        try rep.representation(using: .png, properties: [:])?.write(to: url)
+        print("RICH_PREVIEW_SNAPSHOT \(url.path)")
+      }
+    }
+
     private func historyItem(_ value: String?) -> HistoryItem {
       let contents = [
         HistoryItemContent(
